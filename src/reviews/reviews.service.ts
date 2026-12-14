@@ -42,6 +42,7 @@ import {
 } from "./review-queries";
 import { ReviewResponsesService } from "./review-responses.service";
 import { ReviewReviewersService } from "./review-reviewers.service";
+import { ReviewStatusService } from "./review-status.service";
 import { nullIfBlank, reviewTitleFromCommits, truncate } from "./review-text";
 
 /** Reviews themselves: dashboard, creation, details and deletion. */
@@ -56,6 +57,7 @@ export class ReviewsService {
     private readonly reviewers: ReviewReviewersService,
     private readonly fieldValues: ReviewFieldValuesService,
     private readonly reviewNotifications: ReviewNotificationsService,
+    private readonly status: ReviewStatusService,
   ) {}
 
   async dashboard(
@@ -308,10 +310,16 @@ export class ReviewsService {
       (userId) => !existingReviewerIds.has(userId),
     );
 
-    const review = await this.prisma.$transaction(async (tx) => {
+    let review = await this.prisma.$transaction(async (tx) => {
       if (reviewerUserIds) {
         await tx.reviewReviewer.deleteMany({
           where: { reviewId, userId: { notIn: reviewerUserIds } },
+        });
+        await tx.reviewCommitAck.deleteMany({
+          where: {
+            reviewCommit: { reviewId },
+            userId: { notIn: reviewerUserIds },
+          },
         });
         await tx.reviewReviewer.createMany({
           data: addedReviewerIds.map((userId) => ({ reviewId, userId })),
@@ -333,6 +341,10 @@ export class ReviewsService {
       });
     });
 
+    if (reviewerUserIds) {
+      // The ack status depends on who reviews.
+      review = await this.status.refreshFromComments(reviewId, user.id);
+    }
     await this.reviewNotifications.notifyReviewers(review, addedReviewerIds);
     return this.responses.toResponse(review);
   }
@@ -371,7 +383,8 @@ export class ReviewsService {
       data: addedReviewerIds.map((userId) => ({ reviewId, userId })),
       skipDuplicates: true,
     });
-    const review = await findReviewOrThrow(this.prisma, reviewId);
+    // A new reviewer has acked nothing yet: an acked review goes back.
+    const review = await this.status.refreshFromComments(reviewId, user.id);
 
     await this.reviewNotifications.notifyReviewers(review, addedReviewerIds);
     return this.responses.toResponse(review);

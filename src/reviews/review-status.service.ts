@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ReviewCommitStatus, ReviewStatus, type User } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { ackedByAllReviewers } from "./commit-acks";
 import { commitToReopen } from "./commit-reopening";
 import { ReviewNotificationsService } from "./review-notifications.service";
 import {
@@ -88,12 +89,11 @@ export class ReviewStatusService {
     const nextCommitStatuses: ReviewCommitStatus[] = [];
     for (const commit of review.commits) {
       const totalCount = totalCounts.get(commit.hash) ?? 0;
-      const hasAck = commit.acks.length > 0;
-      const nextStatus = hasAck
+      const nextStatus = ackedByAllReviewers(commit, review.reviewers)
         ? ReviewCommitStatus.ACKED
         : commit.status === ReviewCommitStatus.REVIEWED
           ? ReviewCommitStatus.REVIEWED
-          : totalCount > 0
+          : totalCount > 0 || commit.acks.length > 0
             ? ReviewCommitStatus.IN_REVIEW
             : ReviewCommitStatus.PENDING;
       nextCommitStatuses.push(nextStatus);

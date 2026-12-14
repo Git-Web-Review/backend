@@ -307,7 +307,7 @@ export class ReviewCommentsService {
     messageId: string,
     message: string,
   ): Promise<void> {
-    await this.status.updateAfterComment(user, review, comment.commitHash);
+    // Mentioned users become reviewers first: the status counts their acks.
     const mentionedRecipientIds =
       await this.reviewNotifications.notifyMentionedUsers(
         review,
@@ -317,6 +317,7 @@ export class ReviewCommentsService {
         null,
         user.id,
       );
+    await this.status.updateAfterComment(user, review, comment.commitHash);
     await this.reviewNotifications.notifyCommentReceived(
       review,
       comment,

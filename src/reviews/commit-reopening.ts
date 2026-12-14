@@ -3,15 +3,13 @@
  * it, so that a reviewer marks it reviewed again once the thread is handled.
  */
 export function commitToReopen<
-  T extends { hash: string; status: string; acks: unknown[] },
+  T extends { hash: string; status: string },
 >(commits: T[], commitHash: string | null): T | undefined {
   if (!commitHash) {
     return undefined;
   }
   return commits.find(
     (commit) =>
-      commit.hash === commitHash &&
-      commit.status === "REVIEWED" &&
-      commit.acks.length === 0,
+      commit.hash === commitHash && commit.status === "REVIEWED",
   );
 }
