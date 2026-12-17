@@ -27,7 +27,12 @@ export class ReviewResponsesService {
     review: ReviewWithRelations | ReviewWithAccess,
     gitwebUrlRules?: GitwebUrlRule[],
   ): Promise<ReviewResponseDto> {
-    const { gitwebRawHtml: _gitwebRawHtml, ...reviewWithoutRawHtml } = review;
+    // The snapshot holds the whole diff again, already sent as `gitDiff`.
+    const {
+      gitwebRawHtml: _gitwebRawHtml,
+      gitwebSnapshot,
+      ...reviewWithoutRawHtml
+    } = review;
 
     return {
       ...reviewWithoutRawHtml,
@@ -40,7 +45,8 @@ export class ReviewResponsesService {
         gitwebUrlRules,
       ),
       gitwebRawHtml: null,
-      gitDiff: gitDiffFromSnapshot(review.gitwebSnapshot),
+      gitwebSnapshot: null,
+      gitDiff: gitDiffFromSnapshot(gitwebSnapshot),
       owner: toUserSummary(review.owner),
       commits: review.commits.map((commit) => ({
         ...commit,

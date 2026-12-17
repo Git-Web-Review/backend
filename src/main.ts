@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { NextFunction, Request, Response } from "express";
 import { json, urlencoded } from "express";
+import compression from "compression";
 import helmet from "helmet";
 import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module";
@@ -98,6 +99,9 @@ async function bootstrap() {
     }),
   );
 
+  // A large review answers with megabytes of diff JSON, fetched again after
+  // every comment action: gzip divides it several times over.
+  app.use(compression());
   app.use(json({ limit: "10mb" }));
   app.use(urlencoded({ extended: true, limit: "10mb" }));
   app.useGlobalPipes(
