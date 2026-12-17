@@ -68,6 +68,17 @@ export function gitDiffFromSnapshot(
   );
 }
 
+/**
+ * The files of a diff without their patch: what a review response carries.
+ * The patches of a commit come from its own route, once it is shown, so a
+ * large review does not load megabytes at every fetch.
+ */
+export function withoutPatches(
+  diff: ReviewDiffResponseDto,
+): ReviewDiffResponseDto {
+  return { files: diff.files.map((file) => ({ ...file, patch: "" })) };
+}
+
 export function gitDiffFromJson(
   gitDiff: Prisma.JsonValue | null,
 ): ReviewDiffResponseDto {

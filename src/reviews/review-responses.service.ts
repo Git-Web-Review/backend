@@ -5,7 +5,13 @@ import { PrismaService } from "../prisma/prisma.service";
 import { projectOwnerIdsFor } from "../project-owners/project-owners.service";
 import { ReviewCommentResponseDto } from "./dto/review-comment-response.dto";
 import { ReviewResponseDto } from "./dto/review-response.dto";
-import { gitDiffFromJson, gitDiffFromSnapshot } from "./git/git-diff";
+import { ReviewDiffResponseDto } from "./dto/review-diff-file-response.dto";
+import {
+  gitDiffFromJson,
+  gitDiffFromSnapshot,
+  withoutPatches,
+} from "./git/git-diff";
+import { findCommitOrThrow } from "./review-access";
 import { mentionedUserIds } from "./mentions";
 import {
   mentionedUsersById,
@@ -46,11 +52,11 @@ export class ReviewResponsesService {
       ),
       gitwebRawHtml: null,
       gitwebSnapshot: null,
-      gitDiff: gitDiffFromSnapshot(gitwebSnapshot),
+      gitDiff: withoutPatches(gitDiffFromSnapshot(gitwebSnapshot)),
       owner: toUserSummary(review.owner),
       commits: review.commits.map((commit) => ({
         ...commit,
-        gitDiff: gitDiffFromJson(commit.gitDiff),
+        gitDiff: withoutPatches(gitDiffFromJson(commit.gitDiff)),
         acks: commit.acks.map((ack) => ({
           ...ack,
           user: toUserSummary(ack.user),
@@ -61,6 +67,20 @@ export class ReviewResponsesService {
         user: toUserSummary(reviewer.user),
       })),
     };
+  }
+
+  /**
+   * The diff of one commit, patches included. A review of a single commit
+   * without a diff of its own shows the diff of the whole review.
+   */
+  commitDiff(
+    review: ReviewWithRelations,
+    commitId: string,
+  ): ReviewDiffResponseDto {
+    const diff = gitDiffFromJson(findCommitOrThrow(review, commitId).gitDiff);
+    return diff.files.length || review.commits.length > 1
+      ? diff
+      : gitDiffFromSnapshot(review.gitwebSnapshot);
   }
 
   async toCommentResponses(

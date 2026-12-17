@@ -24,6 +24,7 @@ import {
   ReviewDashboardProjectPageResponseDto,
   ReviewDashboardResponseDto,
 } from "./dto/review-dashboard-response.dto";
+import { ReviewDiffResponseDto } from "./dto/review-diff-file-response.dto";
 import { ReviewPreviewResponseDto } from "./dto/review-preview-response.dto";
 import { ReviewResponseDto } from "./dto/review-response.dto";
 import { ReviewSyncPreviewResponseDto } from "./dto/review-sync-preview-response.dto";
@@ -138,7 +139,7 @@ export class ReviewsController {
   @ApiEndpoint({
     summary: "Get one review",
     description:
-      "The full review: commits, diffs, reviewers, field values and acknowledgement state.",
+      "The full review: commits, changed files, reviewers, field values and acknowledgement state. The patches of the files are left empty: get them per commit from `GET /reviews/{id}/commits/{commitId}/diff`.",
     response: "Review returned",
     type: ReviewResponseDto,
     notFound: true,
@@ -148,6 +149,23 @@ export class ReviewsController {
     @UuidParam("id", REVIEW_ID) id: string,
   ): Promise<ReviewResponseDto> {
     return this.reviewsService.getOne(user, id);
+  }
+
+  @Get(":id/commits/:commitId/diff")
+  @ApiEndpoint({
+    summary: "Get the diff of one review commit",
+    description:
+      "The changed files of the commit with their patches, left out of the review itself.",
+    response: "Commit diff returned",
+    type: ReviewDiffResponseDto,
+    notFound: true,
+  })
+  getCommitDiff(
+    @CurrentUser() user: User,
+    @UuidParam("id", REVIEW_ID) id: string,
+    @UuidParam("commitId", COMMIT_ID) commitId: string,
+  ): Promise<ReviewDiffResponseDto> {
+    return this.reviewsService.getCommitDiff(user, id, commitId);
   }
 
   @Post(":id/sync/preview")

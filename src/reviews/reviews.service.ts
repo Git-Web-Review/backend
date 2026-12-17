@@ -22,6 +22,7 @@ import {
   ReviewDashboardProjectPageResponseDto,
   ReviewDashboardResponseDto,
 } from "./dto/review-dashboard-response.dto";
+import { ReviewDiffResponseDto } from "./dto/review-diff-file-response.dto";
 import { ReviewPreviewResponseDto } from "./dto/review-preview-response.dto";
 import { ReviewResponseDto } from "./dto/review-response.dto";
 import { UpdateReviewDto } from "./dto/update-review.dto";
@@ -284,6 +285,16 @@ export class ReviewsService {
     const review = await findReviewOrThrow(this.prisma, reviewId);
     assertCanRead(user, review);
     return this.responses.toResponse(review);
+  }
+
+  async getCommitDiff(
+    user: User,
+    reviewId: string,
+    commitId: string,
+  ): Promise<ReviewDiffResponseDto> {
+    const review = await findReviewOrThrow(this.prisma, reviewId);
+    assertCanRead(user, review);
+    return this.responses.commitDiff(review, commitId);
   }
 
   async update(
