@@ -1,4 +1,13 @@
-import { Body, Delete, Get, Patch, Post, Put, Query } from "@nestjs/common";
+import {
+  Body,
+  Delete,
+  Get,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from "@nestjs/common";
 import { User } from "@prisma/client";
 import { ApiAuthenticatedController } from "../auth/api-controller.decorators";
 import { ThrottleGit } from "../common/throttling/throttling.module";
@@ -234,7 +243,7 @@ export class ReviewsController {
   @ApiEndpoint({
     summary: "Get review comments",
     description:
-      "Every comment thread on the review, each holding its ordered messages.",
+      "Every comment thread on the review, each holding its ordered messages. With `commentId`, only the messages of that thread, as the review page reloads them on a realtime event.",
     response: "Review comments returned",
     type: [ReviewCommentResponseDto],
     notFound: true,
@@ -242,8 +251,10 @@ export class ReviewsController {
   listComments(
     @CurrentUser() user: User,
     @UuidParam("id", REVIEW_ID) id: string,
+    @Query("commentId", new ParseUUIDPipe({ optional: true }))
+    commentId?: string,
   ): Promise<ReviewCommentResponseDto[]> {
-    return this.commentsService.listComments(user, id);
+    return this.commentsService.listComments(user, id, commentId);
   }
 
   @Post(":id/comments")

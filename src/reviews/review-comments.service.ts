@@ -34,12 +34,13 @@ export class ReviewCommentsService {
   async listComments(
     user: User,
     reviewId: string,
+    commentId?: string,
   ): Promise<ReviewCommentResponseDto[]> {
     const review = await findReviewOrThrow(this.prisma, reviewId);
     assertCanRead(user, review);
 
     const comments = await this.prisma.reviewComment.findMany({
-      where: { reviewId },
+      where: { reviewId, ...(commentId ? { id: commentId } : {}) },
       orderBy: { createdAt: "asc" },
       include: reviewCommentInclude,
     });
