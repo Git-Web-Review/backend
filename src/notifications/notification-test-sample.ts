@@ -7,8 +7,17 @@
  */
 export const NOTIFICATION_TEST_PAYLOAD = {
   title: "Fix login redirect",
+  description: "Keep the target page after a login redirect.",
+  status: "IN_REVIEW",
+  ownerName: "bob",
+  reviewCommitCount: 2,
+  reviewers: [
+    { name: "alice", ackedCount: 2, done: true },
+    { name: "carol", ackedCount: 0, done: false },
+  ],
   gitwebUrl: "https://git.company.tld/?p=auth.git;a=commit;h=3f2a9c1",
   actorNickname: "alice",
+  actorName: "alice",
   ownerEmail: "bob@company.tld",
   message: "Please have a look before Friday",
   commentExcerpt: "Should this redirect keep the query string?",

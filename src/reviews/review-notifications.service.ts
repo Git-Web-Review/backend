@@ -15,6 +15,7 @@ import {
   type CommentLocation,
   type ReviewWithRelations,
 } from "./review-queries";
+import { reviewPayload, userLabel } from "./review-notification-payload";
 import type { SyncPlan } from "./sync/sync-plan";
 
 /** Sends the notifications a review produces as it moves along. */
@@ -33,7 +34,7 @@ export class ReviewNotificationsService {
       return;
     }
 
-    const payload = this.reviewPayload(review);
+    const payload = reviewPayload(review);
 
     await Promise.all(
       reviewerUserIds.map((userId) =>
@@ -62,7 +63,7 @@ export class ReviewNotificationsService {
     const countByKind = (kind: ReviewCommitChangeKind) =>
       plan.entries.filter((entry) => entry.changeKind === kind).length;
     const payload = {
-      ...this.reviewPayload(review),
+      ...reviewPayload(review),
       version: review.version,
       commitCount: plan.entries.length,
       newCount: countByKind(ReviewCommitChangeKind.NEW),
@@ -95,7 +96,7 @@ export class ReviewNotificationsService {
 
     const actor = await this.actorPayload(actorUserId);
     const payload = {
-      ...this.reviewPayload(review),
+      ...reviewPayload(review),
       commitCount: commitTitles.length,
       commitTitles: commitTitles.join("\n"),
       ...actor,
@@ -261,7 +262,7 @@ export class ReviewNotificationsService {
     }
 
     const payload = {
-      ...this.reviewPayload(review),
+      ...reviewPayload(review),
       commentId: comment.id,
       commentNumber: comment.number,
       done,
@@ -287,7 +288,7 @@ export class ReviewNotificationsService {
     }
 
     const payload = {
-      ...this.reviewPayload(review),
+      ...reviewPayload(review),
       commitId: commit.id,
       commitHash: commit.hash,
       commitTitle: commit.title,
@@ -370,7 +371,8 @@ export class ReviewNotificationsService {
 
     const actor = await this.actorPayload(actorUserId);
     const payload = {
-      ...this.reviewPayload(review),
+      ...reviewPayload(review),
+      status: nextStatus,
       previousStatus,
       nextStatus,
       ...actor,
@@ -387,20 +389,6 @@ export class ReviewNotificationsService {
     );
   }
 
-  /** The fields every review notification carries. */
-  private reviewPayload(review: ReviewWithRelations) {
-    return {
-      reviewId: review.id,
-      title: review.title,
-      gitwebUrl: review.gitwebUrl,
-      ownerEmail: review.owner.email,
-      sourceProject: review.sourceProject,
-      sourceBranch: review.sourceBranch,
-      sourceCommit: review.sourceCommit,
-      gitwebTitle: review.gitwebTitle,
-    } satisfies Prisma.InputJsonObject;
-  }
-
   private async actorPayload(actorUserId: string) {
     const actor = await this.prisma.user.findUnique({
       where: { id: actorUserId },
@@ -409,6 +397,7 @@ export class ReviewNotificationsService {
     return {
       actorEmail: actor?.email ?? null,
       actorNickname: actor?.settings?.nickname ?? null,
+      actorName: actor ? userLabel(actor) : null,
     } satisfies Prisma.InputJsonObject;
   }
 
@@ -421,7 +410,7 @@ export class ReviewNotificationsService {
   ) {
     const actor = await this.actorPayload(actorUserId);
     return {
-      ...this.reviewPayload(review),
+      ...reviewPayload(review),
       commentId: comment.id,
       commentNumber: comment.number,
       messageId,
