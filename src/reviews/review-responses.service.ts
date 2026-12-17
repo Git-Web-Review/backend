@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { GitwebUrlRule } from "@prisma/client";
+import type { GitwebUrlRule, Prisma } from "@prisma/client";
 import { GitwebUrlRulesService } from "../gitweb-url-rules/gitweb-url-rules.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { projectOwnerIdsFor } from "../project-owners/project-owners.service";
@@ -22,6 +22,21 @@ import {
 } from "./review-queries";
 
 /** Turns review and comment records into the API response shapes. */
+/**
+ * The diff of a commit. A review of a single commit without a diff of its
+ * own shows the diff of the whole review, kept in its gitweb snapshot.
+ */
+function commitGitDiff(
+  commitCount: number,
+  gitDiff: Prisma.JsonValue,
+  gitwebSnapshot: Prisma.JsonValue,
+): ReviewDiffResponseDto {
+  const diff = gitDiffFromJson(gitDiff);
+  return diff.files.length || commitCount > 1
+    ? diff
+    : gitDiffFromSnapshot(gitwebSnapshot);
+}
+
 @Injectable()
 export class ReviewResponsesService {
   constructor(
@@ -33,7 +48,7 @@ export class ReviewResponsesService {
     review: ReviewWithRelations | ReviewWithAccess,
     gitwebUrlRules?: GitwebUrlRule[],
   ): Promise<ReviewResponseDto> {
-    // The snapshot holds the whole diff again, already sent as `gitDiff`.
+    // The snapshot holds the whole diff again, sent per commit instead.
     const {
       gitwebRawHtml: _gitwebRawHtml,
       gitwebSnapshot,
@@ -52,11 +67,12 @@ export class ReviewResponsesService {
       ),
       gitwebRawHtml: null,
       gitwebSnapshot: null,
-      gitDiff: withoutPatches(gitDiffFromSnapshot(gitwebSnapshot)),
       owner: toUserSummary(review.owner),
       commits: review.commits.map((commit) => ({
         ...commit,
-        gitDiff: withoutPatches(gitDiffFromJson(commit.gitDiff)),
+        gitDiff: withoutPatches(
+          commitGitDiff(review.commits.length, commit.gitDiff, gitwebSnapshot),
+        ),
         acks: commit.acks.map((ack) => ({
           ...ack,
           user: toUserSummary(ack.user),
@@ -70,17 +86,24 @@ export class ReviewResponsesService {
   }
 
   /**
-   * The diff of one commit, patches included. A review of a single commit
-   * without a diff of its own shows the diff of the whole review.
+   * The diff of one commit, patches included: of the files at `paths`, or of
+   * every file without them.
    */
   commitDiff(
     review: ReviewWithRelations,
     commitId: string,
+    paths: string[],
   ): ReviewDiffResponseDto {
-    const diff = gitDiffFromJson(findCommitOrThrow(review, commitId).gitDiff);
-    return diff.files.length || review.commits.length > 1
-      ? diff
-      : gitDiffFromSnapshot(review.gitwebSnapshot);
+    const { files } = commitGitDiff(
+      review.commits.length,
+      findCommitOrThrow(review, commitId).gitDiff,
+      review.gitwebSnapshot,
+    );
+    return {
+      files: paths.length
+        ? files.filter((file) => paths.includes(file.path))
+        : files,
+    };
   }
 
   async toCommentResponses(

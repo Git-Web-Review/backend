@@ -291,10 +291,11 @@ export class ReviewsService {
     user: User,
     reviewId: string,
     commitId: string,
+    paths: string[],
   ): Promise<ReviewDiffResponseDto> {
     const review = await findReviewOrThrow(this.prisma, reviewId);
     assertCanRead(user, review);
-    return this.responses.commitDiff(review, commitId);
+    return this.responses.commitDiff(review, commitId, paths);
   }
 
   async update(

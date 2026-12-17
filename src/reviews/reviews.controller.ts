@@ -139,7 +139,7 @@ export class ReviewsController {
   @ApiEndpoint({
     summary: "Get one review",
     description:
-      "The full review: commits, changed files, reviewers, field values and acknowledgement state. The patches of the files are left empty: get them per commit from `GET /reviews/{id}/commits/{commitId}/diff`.",
+      "The full review: commits, changed files, reviewers, field values and acknowledgement state. The patches of the files hold only their header: get their hunks from `GET /reviews/{id}/commits/{commitId}/diff`.",
     response: "Review returned",
     type: ReviewResponseDto,
     notFound: true,
@@ -155,7 +155,7 @@ export class ReviewsController {
   @ApiEndpoint({
     summary: "Get the diff of one review commit",
     description:
-      "The changed files of the commit with their patches, left out of the review itself.",
+      "The changed files of the commit with their full patches, left out of the review itself. Repeat `path` to get only some files, as the Files tab does while scrolling; without it, every file.",
     response: "Commit diff returned",
     type: ReviewDiffResponseDto,
     notFound: true,
@@ -164,8 +164,14 @@ export class ReviewsController {
     @CurrentUser() user: User,
     @UuidParam("id", REVIEW_ID) id: string,
     @UuidParam("commitId", COMMIT_ID) commitId: string,
+    @Query("path") path?: string | string[],
   ): Promise<ReviewDiffResponseDto> {
-    return this.reviewsService.getCommitDiff(user, id, commitId);
+    return this.reviewsService.getCommitDiff(
+      user,
+      id,
+      commitId,
+      path === undefined ? [] : [path].flat(),
+    );
   }
 
   @Post(":id/sync/preview")
