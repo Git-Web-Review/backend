@@ -45,16 +45,17 @@ export class ReviewProgressService {
       update: { acknowledgedAt: new Date() },
       create: { reviewCommitId: commit.id, userId: user.id },
     });
-    if (!hasAcked(commit, user)) {
-      await this.reviewNotifications.notifyCommitAcked(
-        review,
-        commit,
-        true,
-        user.id,
-      );
-    }
-
-    return this.refreshedResponse(reviewId, user);
+    const changed = !hasAcked(commit, user);
+    return this.refreshedResponse(reviewId, user, (updatedReview) =>
+      changed
+        ? this.reviewNotifications.notifyCommitAcked(
+            updatedReview,
+            commit,
+            true,
+            user.id,
+          )
+        : undefined,
+    );
   }
 
   async unacknowledgeCommit(
@@ -68,16 +69,17 @@ export class ReviewProgressService {
     await this.prisma.reviewCommitAck.deleteMany({
       where: { reviewCommitId: commit.id, userId: user.id },
     });
-    if (hasAcked(commit, user)) {
-      await this.reviewNotifications.notifyCommitAcked(
-        review,
-        commit,
-        false,
-        user.id,
-      );
-    }
-
-    return this.refreshedResponse(reviewId, user);
+    const changed = hasAcked(commit, user);
+    return this.refreshedResponse(reviewId, user, (updatedReview) =>
+      changed
+        ? this.reviewNotifications.notifyCommitAcked(
+            updatedReview,
+            commit,
+            false,
+            user.id,
+          )
+        : undefined,
+    );
   }
 
   async acknowledge(user: User, reviewId: string): Promise<ReviewResponseDto> {
@@ -140,10 +142,12 @@ export class ReviewProgressService {
         where: { id: commit.id },
         data: { status: ReviewCommitStatus.REVIEWED },
       });
-      await this.reviewNotifications.notifyCommitsReviewed(
-        review,
-        [commit.title],
-        user.id,
+      return this.refreshedResponse(reviewId, user, (updatedReview) =>
+        this.reviewNotifications.notifyCommitsReviewed(
+          updatedReview,
+          [commit.title],
+          user.id,
+        ),
       );
     }
 
@@ -163,10 +167,12 @@ export class ReviewProgressService {
         where: { id: { in: pendingCommits.map((commit) => commit.id) } },
         data: { status: ReviewCommitStatus.REVIEWED },
       });
-      await this.reviewNotifications.notifyCommitsReviewed(
-        review,
-        pendingCommits.map((commit) => commit.title),
-        user.id,
+      return this.refreshedResponse(reviewId, user, (updatedReview) =>
+        this.reviewNotifications.notifyCommitsReviewed(
+          updatedReview,
+          pendingCommits.map((commit) => commit.title),
+          user.id,
+        ),
       );
     }
 
@@ -223,21 +229,24 @@ export class ReviewProgressService {
     return review;
   }
 
+  /**
+   * The review as the change left it; `notify` gets it so a notification
+   * describes the review after the change, not before.
+   */
   private async refreshedResponse(
     reviewId: string,
     user: User,
+    notify?: (updatedReview: ReviewWithRelations) => Promise<void> | undefined,
   ): Promise<ReviewResponseDto> {
     const updatedReview = await this.status.refreshFromComments(
       reviewId,
       user.id,
     );
+    await notify?.(updatedReview);
     return this.responses.toResponse(updatedReview);
   }
 }
 
-function hasAcked(
-  commit: { acks: { userId: string }[] },
-  user: User,
-): boolean {
+function hasAcked(commit: { acks: { userId: string }[] }, user: User): boolean {
   return commit.acks.some((ack) => ack.userId === user.id);
 }
