@@ -13,7 +13,7 @@ import { findReviewOrThrow, type ReviewWithRelations } from "../review-queries";
 import { ReviewResponsesService } from "../review-responses.service";
 import { ReviewStatusService } from "../review-status.service";
 import { applySyncPlan, type CommentRemap } from "./apply-sync-plan";
-import { modifiedEntries, type SyncPlan } from "./sync-plan";
+import type { SyncPlan } from "./sync-plan";
 import { SyncPlannerService } from "./sync-planner.service";
 
 /** New versions of a review, from the current state of its branch. */
@@ -100,13 +100,17 @@ export class ReviewSyncService {
     return review;
   }
 
-  /** Where each line comment on a modified commit lands in its new diff. */
+  /**
+   * Where each line comment on a fetched again commit lands in its new diff.
+   * A rebased commit keeps its patch-id but its lines may move with the new
+   * base, so it is remapped like a modified one.
+   */
   private async commentRemaps(
     reviewId: string,
     plan: SyncPlan,
   ): Promise<CommentRemap[]> {
-    const remappedEntries = modifiedEntries(plan).filter(
-      (entry) => entry.metadata,
+    const remappedEntries = plan.entries.filter(
+      (entry) => entry.previous && entry.metadata,
     );
     if (!remappedEntries.length) {
       return [];
