@@ -14,6 +14,7 @@ type ReviewLike = {
   id: string;
   title: string | null;
   description: string | null;
+  gitwebLog: string | null;
   status: string;
   version: number;
   gitwebUrl: string;
@@ -23,7 +24,7 @@ type ReviewLike = {
   sourceCommit: string | null;
   owner: UserLike;
   reviewers: { userId: string; user: UserLike }[];
-  commits: { acks: { userId: string }[] }[];
+  commits: { rawMessage: string; acks: { userId: string }[] }[];
 };
 
 const DESCRIPTION_MAX_LENGTH = 1000;
@@ -49,7 +50,11 @@ export function reviewerAckStates(review: ReviewLike) {
 
 /** The fields every review notification carries. */
 export function reviewPayload(review: ReviewLike) {
-  const description = review.description?.trim() || null;
+  // The Overview tab falls back the same way when nobody wrote a description.
+  const description =
+    [review.description, review.gitwebLog, review.commits[0]?.rawMessage]
+      .map((text) => text?.trim())
+      .find(Boolean) ?? null;
   return {
     reviewId: review.id,
     title: review.title,

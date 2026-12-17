@@ -16,6 +16,7 @@ const review = {
   id: "r1",
   title: "Fix login",
   description: "x".repeat(1200),
+  gitwebLog: null as string | null,
   status: "IN_REVIEW",
   version: 2,
   gitwebUrl: "https://git/?p=a.git",
@@ -30,8 +31,11 @@ const review = {
     { userId: "carol", user: user("carol@x") },
   ],
   commits: [
-    { acks: [{ userId: "alice" }, { userId: "bob" }] },
-    { acks: [{ userId: "alice" }] },
+    {
+      rawMessage: "fix: first\n\nBody",
+      acks: [{ userId: "alice" }, { userId: "bob" }],
+    },
+    { rawMessage: "fix: second", acks: [{ userId: "alice" }] },
   ],
 };
 
@@ -55,9 +59,12 @@ test("the payload carries the review summary", () => {
   ]);
 });
 
-test("a blank description is left out", () => {
+test("without a description, the git-web log then the first commit stand in", () => {
+  const blank = { ...review, description: "  " };
   assert.equal(
-    reviewPayload({ ...review, description: "  " }).description,
-    null,
+    reviewPayload({ ...blank, gitwebLog: "log" }).description,
+    "log",
   );
+  assert.equal(reviewPayload(blank).description, "fix: first\n\nBody");
+  assert.equal(reviewPayload({ ...blank, commits: [] }).description, null);
 });
