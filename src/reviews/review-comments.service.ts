@@ -56,6 +56,7 @@ export class ReviewCommentsService {
     const review = await findReviewOrThrow(this.prisma, reviewId);
     assertCanRead(user, review);
     const message = requireMessage(dto.message);
+    const commitHash = reviewCommitHash(review, nullIfBlank(dto.commitHash));
 
     const comment = await this.prisma.$transaction(async (tx) => {
       // Row lock on the review serializes concurrent comment creations.
@@ -69,7 +70,7 @@ export class ReviewCommentsService {
         data: {
           reviewId,
           number: commentSeq,
-          commitHash: nullIfBlank(dto.commitHash),
+          commitHash,
           filePath: nullIfBlank(dto.filePath),
           lineNumber: dto.lineNumber ?? null,
           side: dto.side ?? ReviewCommentSide.AFTER,
@@ -381,4 +382,34 @@ function notCommentOwner(action: "delete" | "edit"): AppException {
     HttpStatus.FORBIDDEN,
     `Only the comment owner can ${action} this comment`,
   );
+}
+
+/**
+ * The full hash of the review commit a new comment targets, from a full or
+ * abbreviated hash. A hash no commit of the review has is refused: a page
+ * still showing a version replaced by a sync would leave the comment on no
+ * commit of the diff.
+ */
+function reviewCommitHash(
+  review: ReviewWithRelations,
+  commitHash: string | null,
+): string | null {
+  if (!commitHash) {
+    return null;
+  }
+  const commit =
+    review.commits.find((candidate) => candidate.hash === commitHash) ??
+    (commitHash.length >= 7
+      ? review.commits.find((candidate) =>
+          candidate.hash.startsWith(commitHash),
+        )
+      : undefined);
+  if (!commit) {
+    throw new AppException(
+      ErrorCode.REVIEW_COMMIT_NOT_FOUND,
+      HttpStatus.CONFLICT,
+      "This commit is no longer in the review: reload it to comment on its current version",
+    );
+  }
+  return commit.hash;
 }
