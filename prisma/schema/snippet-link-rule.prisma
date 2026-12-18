@@ -1,0 +1,13 @@
+/// Turns a snippet's repository into links to its files and lines: the first
+/// enabled rule whose regex matches the repository wins.
+model SnippetLinkRule {
+    id           String   @id @default(uuid())
+    label        String?
+    regex        String
+    linkTemplate String   @map("link_template")
+    enabled      Boolean  @default(true)
+    createdAt    DateTime @default(now()) @map("created_at")
+    updatedAt    DateTime @updatedAt @map("updated_at")
+
+    @@map("snippet_link_rules")
+}

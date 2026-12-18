@@ -42,6 +42,15 @@ export class CreateSnippetDto {
   @MaxLength(300)
   name?: string;
 
+  @ApiPropertyOptional({
+    description:
+      "Repository of the diff, e.g. `framework/make-pkg`. A link defaults to its project.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  repository?: string;
+
   @ApiPropertyOptional({ description: "Free text shown above the diff." })
   @IsOptional()
   @IsString()

@@ -4,6 +4,7 @@ import { LoggerModule } from "nestjs-pino";
 import { AdminModule } from "./admin/admin.module";
 import { AuthModule } from "./auth/auth.module";
 import { CommitLogLinkRulesModule } from "./commit-log-link-rules/commit-log-link-rules.module";
+import { SnippetLinkRulesModule } from "./snippet-link-rules/snippet-link-rules.module";
 import { CronModule } from "./cron/cron.module";
 import { GitwebUrlRulesModule } from "./gitweb-url-rules/gitweb-url-rules.module";
 import { HealthModule } from "./health/health.module";
@@ -64,6 +65,7 @@ import { UsersModule } from "./users/users.module";
     RedisModule,
     AuthModule,
     CommitLogLinkRulesModule,
+    SnippetLinkRulesModule,
     GitwebUrlRulesModule,
     AdminModule,
     UsersModule,

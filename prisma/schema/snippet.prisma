@@ -9,6 +9,9 @@ model Snippet {
   /// Given by its author; shown instead of `title` when set.
   name           String?
   description    String?
+  /// The repository the diff belongs to, e.g. `framework/make-pkg`; snippet
+  /// link rules turn it into links to its files.
+  repository     String?
   gitwebUrl      String?  @map("gitweb_url")
   sourceProject  String?  @map("source_project")
   sourceBranch   String?  @map("source_branch")

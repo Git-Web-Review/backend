@@ -19,6 +19,9 @@ export class SnippetSummaryResponseDto {
   description!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
+  repository!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
   gitwebUrl!: string | null;
 
   @ApiProperty({ type: String, nullable: true })

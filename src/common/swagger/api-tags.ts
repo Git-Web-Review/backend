@@ -15,6 +15,7 @@ export const ApiTag = {
   Notifications: "notifications",
   GitwebUrlRules: "gitweb-url-rules",
   CommitLogLinkRules: "commit-log-link-rules",
+  SnippetLinkRules: "snippet-link-rules",
   Settings: "settings",
   Admin: "admin",
 } as const;
@@ -48,6 +49,8 @@ export const API_TAG_DESCRIPTIONS: Record<ApiTagName, string> = {
     "Admin-defined rules that turn a git-web URL into the repository coordinates the backend clones.",
   [ApiTag.CommitLogLinkRules]:
     "Admin-defined rules that turn patterns found in commit messages into clickable links.",
+  [ApiTag.SnippetLinkRules]:
+    "Admin-defined rules that turn a snippet's repository into links to its files and lines.",
   [ApiTag.Settings]:
     "Instance-wide settings and branding. Admins write them; every signed-in user reads the branding.",
   [ApiTag.Admin]:

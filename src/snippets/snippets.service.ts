@@ -19,6 +19,7 @@ const summarySelect = {
   title: true,
   name: true,
   description: true,
+  repository: true,
   gitwebUrl: true,
   sourceProject: true,
   sourceBranch: true,
@@ -33,6 +34,7 @@ type SnippetRow = {
   title: string;
   name: string | null;
   description: string | null;
+  repository: string | null;
   gitwebUrl: string | null;
   sourceProject: string | null;
   sourceBranch: string | null;
@@ -46,6 +48,7 @@ const toSummary = (row: SnippetRow): SnippetSummaryResponseDto => ({
   title: row.title,
   name: row.name,
   description: row.description,
+  repository: row.repository,
   gitwebUrl: row.gitwebUrl,
   sourceProject: row.sourceProject,
   sourceBranch: row.sourceBranch,
@@ -93,6 +96,9 @@ export class SnippetsService {
         ...data,
         name: dto.name?.trim() || null,
         description: dto.description?.trim() || null,
+        repository:
+          dto.repository?.trim() ||
+          ("sourceProject" in data ? data.sourceProject : null),
         ownerId: user.id,
       },
       select: summarySelect,
