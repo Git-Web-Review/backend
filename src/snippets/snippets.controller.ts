@@ -23,7 +23,7 @@ export class SnippetsController {
   @ApiEndpoint({
     summary: "Save a commit, a patch or a git-web link to share it",
     description:
-      "Either `gitwebUrl` (its commit, or the 30 most recent commits of its branch, are read now) or pasted `content`. Deleted after a week without visits.",
+      "Either `gitwebUrl` (its commit, or the last commit of its branch, is read now) or pasted `content`. Deleted after a week without visits.",
     response: "Snippet created",
     type: SnippetSummaryResponseDto,
     created: true,

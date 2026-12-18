@@ -37,8 +37,8 @@ import {
 
 const allowedGitHosts = parseAllowedGitHosts(process.env.GIT_ALLOWED_HOSTS);
 
-/** Commits of a branch link `linkCommits` reads, the most recent ones. */
-const linkMaxCommits = 30;
+/** A branch link gives a snippet its last commit only. */
+const linkMaxCommits = 1;
 
 /** Reads what a git-web link points at: its repository, branch and commits. */
 @Injectable()

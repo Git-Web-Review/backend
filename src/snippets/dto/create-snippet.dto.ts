@@ -5,7 +5,7 @@ import { IsOptional, IsString, IsUrl, MaxLength } from "class-validator";
 export class CreateSnippetDto {
   @ApiPropertyOptional({
     description:
-      "A git-web link: its commit, or the 30 most recent commits of its branch, are read and saved.",
+      "A git-web link: its commit, or the last commit of its branch, is read and saved.",
     example: "https://git-web.example.test/project/commit/?id=abc123",
   })
   @IsOptional()
