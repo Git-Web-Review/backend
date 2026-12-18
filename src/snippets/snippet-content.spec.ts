@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { snapshotContent } from "./snapshot-content.ts";
+import { snippetContent } from "./snippet-content.ts";
 
 test("a link's commits are written as git log -p prints them", () => {
   const patch = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n";
-  const content = snapshotContent([
+  const content = snippetContent([
     {
       hash: "a".repeat(40),
       title: "fix: x",

@@ -5,18 +5,18 @@ import { CurrentUser } from "../auth/current-user.decorator";
 import { DeletionResponseDto } from "../common/dto/deletion-response.dto";
 import { ApiEndpoint, ApiTag, UuidParam } from "../common/swagger";
 import { ThrottleGit } from "../common/throttling/throttling.module";
-import { CreateSnapshotDto } from "./dto/create-snapshot.dto";
+import { CreateSnippetDto } from "./dto/create-snippet.dto";
 import {
-  SnapshotResponseDto,
-  SnapshotSummaryResponseDto,
-} from "./dto/snapshot-response.dto";
-import { SnapshotsService } from "./snapshots.service";
+  SnippetResponseDto,
+  SnippetSummaryResponseDto,
+} from "./dto/snippet-response.dto";
+import { SnippetsService } from "./snippets.service";
 
-const SNAPSHOT_ID = "Snapshot identifier";
+const SNIPPET_ID = "Snippet identifier";
 
-@ApiAuthenticatedController(ApiTag.Snapshots, "v1/snapshots")
-export class SnapshotsController {
-  constructor(private readonly snapshots: SnapshotsService) {}
+@ApiAuthenticatedController(ApiTag.Snippets, "v1/snippets")
+export class SnippetsController {
+  constructor(private readonly snippets: SnippetsService) {}
 
   @Post()
   @ThrottleGit()
@@ -24,54 +24,54 @@ export class SnapshotsController {
     summary: "Save a commit, a patch or a git-web link to share it",
     description:
       "Either `gitwebUrl` (its commit, or the 30 most recent commits of its branch, are read now) or pasted `content`. Deleted after a week without visits.",
-    response: "Snapshot created",
-    type: SnapshotSummaryResponseDto,
+    response: "Snippet created",
+    type: SnippetSummaryResponseDto,
     created: true,
     validation: true,
   })
   create(
     @CurrentUser() user: User,
-    @Body() dto: CreateSnapshotDto,
-  ): Promise<SnapshotSummaryResponseDto> {
-    return this.snapshots.create(user, dto);
+    @Body() dto: CreateSnippetDto,
+  ): Promise<SnippetSummaryResponseDto> {
+    return this.snippets.create(user, dto);
   }
 
   @Get()
   @ApiEndpoint({
-    summary: "List the caller's snapshots",
+    summary: "List the caller's snippets",
     description: "The 50 most recent, newest first, without their content.",
-    response: "Snapshots returned",
-    type: [SnapshotSummaryResponseDto],
+    response: "Snippets returned",
+    type: [SnippetSummaryResponseDto],
   })
-  listOwn(@CurrentUser() user: User): Promise<SnapshotSummaryResponseDto[]> {
-    return this.snapshots.listOwn(user);
+  listOwn(@CurrentUser() user: User): Promise<SnippetSummaryResponseDto[]> {
+    return this.snippets.listOwn(user);
   }
 
   @Get(":id")
   @ApiEndpoint({
-    summary: "Get one snapshot",
+    summary: "Get one snippet",
     description:
       "Any signed-in user with the link reads it. Reading it pushes its expiry back to a week from now.",
-    response: "Snapshot returned",
-    type: SnapshotResponseDto,
+    response: "Snippet returned",
+    type: SnippetResponseDto,
     notFound: true,
   })
-  getOne(@UuidParam("id", SNAPSHOT_ID) id: string): Promise<SnapshotResponseDto> {
-    return this.snapshots.getOne(id);
+  getOne(@UuidParam("id", SNIPPET_ID) id: string): Promise<SnippetResponseDto> {
+    return this.snippets.getOne(id);
   }
 
   @Delete(":id")
   @ApiEndpoint({
-    summary: "Delete a snapshot",
+    summary: "Delete a snippet",
     description: "Only its author, or an admin.",
-    response: "Snapshot deleted",
+    response: "Snippet deleted",
     type: DeletionResponseDto,
     notFound: true,
   })
   delete(
     @CurrentUser() user: User,
-    @UuidParam("id", SNAPSHOT_ID) id: string,
+    @UuidParam("id", SNIPPET_ID) id: string,
   ): Promise<DeletionResponseDto> {
-    return this.snapshots.delete(user, id);
+    return this.snippets.delete(user, id);
   }
 }

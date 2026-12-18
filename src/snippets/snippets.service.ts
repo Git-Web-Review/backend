@@ -6,16 +6,18 @@ import { ErrorCode } from "../common/error-code.enum";
 import { PrismaService } from "../prisma/prisma.service";
 import { GitwebMetadataService } from "../reviews/gitweb/gitweb-metadata.service";
 import { toUserSummary, userSummarySelect } from "../reviews/review-queries";
-import { CreateSnapshotDto } from "./dto/create-snapshot.dto";
+import { CreateSnippetDto } from "./dto/create-snippet.dto";
 import {
-  SnapshotResponseDto,
-  SnapshotSummaryResponseDto,
-} from "./dto/snapshot-response.dto";
-import { SNAPSHOT_TTL_MS, snapshotContent } from "./snapshot-content";
+  SnippetResponseDto,
+  SnippetSummaryResponseDto,
+} from "./dto/snippet-response.dto";
+import { SNIPPET_TTL_MS, snippetContent } from "./snippet-content";
 
 const summarySelect = {
   id: true,
   title: true,
+  name: true,
+  description: true,
   gitwebUrl: true,
   sourceProject: true,
   sourceBranch: true,
@@ -25,9 +27,11 @@ const summarySelect = {
   lastAccessedAt: true,
 } as const;
 
-type SnapshotRow = {
+type SnippetRow = {
   id: string;
   title: string;
+  name: string | null;
+  description: string | null;
   gitwebUrl: string | null;
   sourceProject: string | null;
   sourceBranch: string | null;
@@ -36,27 +40,29 @@ type SnapshotRow = {
   lastAccessedAt: Date;
 };
 
-const toSummary = (row: SnapshotRow): SnapshotSummaryResponseDto => ({
+const toSummary = (row: SnippetRow): SnippetSummaryResponseDto => ({
   id: row.id,
   title: row.title,
+  name: row.name,
+  description: row.description,
   gitwebUrl: row.gitwebUrl,
   sourceProject: row.sourceProject,
   sourceBranch: row.sourceBranch,
   owner: toUserSummary(row.owner),
   createdAt: row.createdAt,
-  expiresAt: new Date(row.lastAccessedAt.getTime() + SNAPSHOT_TTL_MS),
+  expiresAt: new Date(row.lastAccessedAt.getTime() + SNIPPET_TTL_MS),
 });
 
 const notFound = () =>
   new AppException(
-    ErrorCode.SNAPSHOT_NOT_FOUND,
+    ErrorCode.SNIPPET_NOT_FOUND,
     HttpStatus.NOT_FOUND,
-    "Snapshot not found: it may have expired after a week without visits",
+    "Snippet not found: it may have expired after a week without visits",
   );
 
 /** Saved commits and patches, readable by any signed-in user with the link. */
 @Injectable()
-export class SnapshotsService {
+export class SnippetsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gitwebMetadata: GitwebMetadataService,
@@ -64,8 +70,8 @@ export class SnapshotsService {
 
   async create(
     user: User,
-    dto: CreateSnapshotDto,
-  ): Promise<SnapshotSummaryResponseDto> {
+    dto: CreateSnippetDto,
+  ): Promise<SnippetSummaryResponseDto> {
     if (!dto.gitwebUrl === !dto.content?.trim()) {
       throw new AppException(
         ErrorCode.UNKNOWN_ERROR,
@@ -80,8 +86,13 @@ export class SnapshotsService {
           title: dto.title?.trim() || "Patch",
           content: dto.content ?? "",
         };
-    const row = await this.prisma.snapshot.create({
-      data: { ...data, ownerId: user.id },
+    const row = await this.prisma.snippet.create({
+      data: {
+        ...data,
+        name: dto.name?.trim() || null,
+        description: dto.description?.trim() || null,
+        ownerId: user.id,
+      },
       select: summarySelect,
     });
     return toSummary(row);
@@ -99,13 +110,13 @@ export class SnapshotsService {
       gitwebUrl,
       sourceProject: metadata.sourceProject,
       sourceBranch: metadata.sourceBranch,
-      content: snapshotContent(commits),
+      content: snippetContent(commits),
     };
   }
 
-  /** Opening a snapshot pushes its deletion back by a week. */
-  async getOne(id: string): Promise<SnapshotResponseDto> {
-    const row = await this.prisma.snapshot
+  /** Opening a snippet pushes its deletion back by a week. */
+  async getOne(id: string): Promise<SnippetResponseDto> {
+    const row = await this.prisma.snippet
       .update({
         where: { id },
         data: { lastAccessedAt: new Date() },
@@ -120,8 +131,8 @@ export class SnapshotsService {
     return { ...toSummary(row), content: row.content };
   }
 
-  async listOwn(user: User): Promise<SnapshotSummaryResponseDto[]> {
-    const rows = await this.prisma.snapshot.findMany({
+  async listOwn(user: User): Promise<SnippetSummaryResponseDto[]> {
+    const rows = await this.prisma.snippet.findMany({
       where: { ownerId: user.id },
       orderBy: { createdAt: "desc" },
       take: 50,
@@ -131,7 +142,7 @@ export class SnapshotsService {
   }
 
   async delete(user: User, id: string): Promise<DeletionResponseDto> {
-    const row = await this.prisma.snapshot.findUnique({
+    const row = await this.prisma.snippet.findUnique({
       where: { id },
       select: { ownerId: true },
     });
@@ -142,17 +153,17 @@ export class SnapshotsService {
       throw new AppException(
         ErrorCode.ROLE_FORBIDDEN,
         HttpStatus.FORBIDDEN,
-        "Only the snapshot's author can delete it",
+        "Only the snippet's author can delete it",
       );
     }
-    await this.prisma.snapshot.delete({ where: { id } });
+    await this.prisma.snippet.delete({ where: { id } });
     return { id, deleted: true };
   }
 
-  /** Deletes the snapshots nobody opened for a week. */
+  /** Deletes the snippets nobody opened for a week. */
   async purgeExpired(): Promise<number> {
-    const { count } = await this.prisma.snapshot.deleteMany({
-      where: { lastAccessedAt: { lt: new Date(Date.now() - SNAPSHOT_TTL_MS) } },
+    const { count } = await this.prisma.snippet.deleteMany({
+      where: { lastAccessedAt: { lt: new Date(Date.now() - SNIPPET_TTL_MS) } },
     });
     return count;
   }

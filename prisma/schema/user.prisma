@@ -20,9 +20,9 @@ model User {
     commentsDone     ReviewComment[]        @relation("comment_done_by")
     defaultReviewFor ProjectDefaultReviewer[]
     ownedProjects    ProjectOwner[]
-    snapshots        Snapshot[]
-    snapshotComments SnapshotComment[] @relation("snapshot_comment_author")
-    snapshotDone     SnapshotComment[] @relation("snapshot_comment_done_by")
+    snippets        Snippet[]
+    snippetComments SnippetComment[] @relation("snippet_comment_author")
+    snippetDone     SnippetComment[] @relation("snippet_comment_done_by")
 
     @@map("users")
 }

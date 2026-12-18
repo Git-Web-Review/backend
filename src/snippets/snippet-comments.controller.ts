@@ -5,48 +5,48 @@ import { CurrentUser } from "../auth/current-user.decorator";
 import { DeletionResponseDto } from "../common/dto/deletion-response.dto";
 import { ApiEndpoint, ApiTag, UuidParam } from "../common/swagger";
 import {
-  CreateSnapshotCommentDto,
-  SetSnapshotCommentDoneDto,
-  SnapshotCommentMessageDto,
-  SnapshotCommentResponseDto,
-} from "./dto/snapshot-comment.dto";
-import { SnapshotCommentsService } from "./snapshot-comments.service";
+  CreateSnippetCommentDto,
+  SetSnippetCommentDoneDto,
+  SnippetCommentMessageDto,
+  SnippetCommentResponseDto,
+} from "./dto/snippet-comment.dto";
+import { SnippetCommentsService } from "./snippet-comments.service";
 
-const SNAPSHOT_ID = "Snapshot identifier";
+const SNIPPET_ID = "Snippet identifier";
 const COMMENT_ID = "Comment identifier";
 
-@ApiAuthenticatedController(ApiTag.Snapshots, "v1/snapshots/:id/comments")
-export class SnapshotCommentsController {
-  constructor(private readonly comments: SnapshotCommentsService) {}
+@ApiAuthenticatedController(ApiTag.Snippets, "v1/snippets/:id/comments")
+export class SnippetCommentsController {
+  constructor(private readonly comments: SnippetCommentsService) {}
 
   @Get()
   @ApiEndpoint({
-    summary: "List the comments of a snapshot",
+    summary: "List the comments of a snippet",
     description: "Every message, oldest first; `commentId` groups them in threads.",
     response: "Comments returned",
-    type: [SnapshotCommentResponseDto],
+    type: [SnippetCommentResponseDto],
     notFound: true,
   })
   list(
-    @UuidParam("id", SNAPSHOT_ID) id: string,
-  ): Promise<SnapshotCommentResponseDto[]> {
+    @UuidParam("id", SNIPPET_ID) id: string,
+  ): Promise<SnippetCommentResponseDto[]> {
     return this.comments.list(id);
   }
 
   @Post()
   @ApiEndpoint({
-    summary: "Open a thread on a line or a file of a snapshot",
+    summary: "Open a thread on a line or a file of a snippet",
     response: "Comment created",
-    type: SnapshotCommentResponseDto,
+    type: SnippetCommentResponseDto,
     created: true,
     validation: true,
     notFound: true,
   })
   create(
     @CurrentUser() user: User,
-    @UuidParam("id", SNAPSHOT_ID) id: string,
-    @Body() dto: CreateSnapshotCommentDto,
-  ): Promise<SnapshotCommentResponseDto> {
+    @UuidParam("id", SNIPPET_ID) id: string,
+    @Body() dto: CreateSnippetCommentDto,
+  ): Promise<SnippetCommentResponseDto> {
     return this.comments.create(user, id, dto);
   }
 
@@ -54,17 +54,17 @@ export class SnapshotCommentsController {
   @ApiEndpoint({
     summary: "Reply to a thread",
     response: "Reply created",
-    type: SnapshotCommentResponseDto,
+    type: SnippetCommentResponseDto,
     created: true,
     validation: true,
     notFound: true,
   })
   reply(
     @CurrentUser() user: User,
-    @UuidParam("id", SNAPSHOT_ID) id: string,
+    @UuidParam("id", SNIPPET_ID) id: string,
     @UuidParam("commentId", COMMENT_ID) commentId: string,
-    @Body() dto: SnapshotCommentMessageDto,
-  ): Promise<SnapshotCommentResponseDto> {
+    @Body() dto: SnippetCommentMessageDto,
+  ): Promise<SnippetCommentResponseDto> {
     return this.comments.reply(user, id, commentId, dto.message);
   }
 
@@ -72,16 +72,16 @@ export class SnapshotCommentsController {
   @ApiEndpoint({
     summary: "Edit one's own message",
     response: "Comment updated",
-    type: SnapshotCommentResponseDto,
+    type: SnippetCommentResponseDto,
     validation: true,
     notFound: true,
   })
   update(
     @CurrentUser() user: User,
-    @UuidParam("id", SNAPSHOT_ID) id: string,
+    @UuidParam("id", SNIPPET_ID) id: string,
     @UuidParam("commentId", COMMENT_ID) commentId: string,
-    @Body() dto: SnapshotCommentMessageDto,
-  ): Promise<SnapshotCommentResponseDto> {
+    @Body() dto: SnippetCommentMessageDto,
+  ): Promise<SnippetCommentResponseDto> {
     return this.comments.updateMessage(user, id, commentId, dto.message);
   }
 
@@ -90,16 +90,16 @@ export class SnapshotCommentsController {
     summary: "Resolve or reopen a thread",
     description: "Any signed-in user, as anyone can comment.",
     response: "Thread updated",
-    type: SnapshotCommentResponseDto,
+    type: SnippetCommentResponseDto,
     validation: true,
     notFound: true,
   })
   setDone(
     @CurrentUser() user: User,
-    @UuidParam("id", SNAPSHOT_ID) id: string,
+    @UuidParam("id", SNIPPET_ID) id: string,
     @UuidParam("commentId", COMMENT_ID) commentId: string,
-    @Body() dto: SetSnapshotCommentDoneDto,
-  ): Promise<SnapshotCommentResponseDto> {
+    @Body() dto: SetSnippetCommentDoneDto,
+  ): Promise<SnippetCommentResponseDto> {
     return this.comments.setDone(user, id, commentId, dto.done);
   }
 
@@ -113,7 +113,7 @@ export class SnapshotCommentsController {
   })
   delete(
     @CurrentUser() user: User,
-    @UuidParam("id", SNAPSHOT_ID) id: string,
+    @UuidParam("id", SNIPPET_ID) id: string,
     @UuidParam("commentId", COMMENT_ID) commentId: string,
   ): Promise<DeletionResponseDto> {
     return this.comments.delete(user, id, commentId);

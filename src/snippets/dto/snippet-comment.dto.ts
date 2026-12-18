@@ -12,7 +12,7 @@ import {
 import { IsPlainText } from "../../common/validators/text.validators";
 import { ReviewUserSummaryResponseDto } from "../../reviews/dto/review-user-summary-response.dto";
 
-export class SnapshotCommentMessageDto {
+export class SnippetCommentMessageDto {
   @ApiProperty({ example: "This should handle the error path too." })
   @IsString()
   @MaxLength(10000)
@@ -20,7 +20,7 @@ export class SnapshotCommentMessageDto {
   message!: string;
 }
 
-export class CreateSnapshotCommentDto extends SnapshotCommentMessageDto {
+export class CreateSnippetCommentDto extends SnippetCommentMessageDto {
   @ApiPropertyOptional({
     type: String,
     nullable: true,
@@ -52,14 +52,14 @@ export class CreateSnapshotCommentDto extends SnapshotCommentMessageDto {
   side?: ReviewCommentSide;
 }
 
-export class SetSnapshotCommentDoneDto {
+export class SetSnippetCommentDoneDto {
   @ApiProperty()
   @IsBoolean()
   done!: boolean;
 }
 
 /** One message; `commentId` is its thread, whose location and state it repeats. */
-export class SnapshotCommentResponseDto {
+export class SnippetCommentResponseDto {
   @ApiProperty()
   id!: string;
 

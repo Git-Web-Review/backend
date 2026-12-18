@@ -1,10 +1,14 @@
 /// A commit, a patch or a git-web link saved to be read and shared without a
 /// review. Deleted once nobody opened it for a week.
-model Snapshot {
+model Snippet {
   id             String   @id @default(uuid())
   ownerId        String   @map("owner_id")
   owner          User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Derived from the content: the commit's title, or the branch.
   title          String
+  /// Given by its author; shown instead of `title` when set.
+  name           String?
+  description    String?
   gitwebUrl      String?  @map("gitweb_url")
   sourceProject  String?  @map("source_project")
   sourceBranch   String?  @map("source_branch")
@@ -12,37 +16,37 @@ model Snapshot {
   content        String
   createdAt      DateTime @default(now()) @map("created_at")
   lastAccessedAt DateTime @default(now()) @map("last_accessed_at")
-  comments       SnapshotComment[]
+  comments       SnippetComment[]
 
   @@index([ownerId, createdAt])
   @@index([lastAccessedAt])
-  @@map("snapshots")
+  @@map("snippets")
 }
 
-/// A comment on a snapshot. A thread is its root (no `threadId`), which holds
+/// A comment on a snippet. A thread is its root (no `threadId`), which holds
 /// the location and the resolved state; replies point at it.
-model SnapshotComment {
+model SnippetComment {
   id         String            @id @default(uuid())
-  snapshotId String            @map("snapshot_id")
-  snapshot   Snapshot          @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  snippetId String            @map("snippet_id")
+  snippet   Snippet          @relation(fields: [snippetId], references: [id], onDelete: Cascade)
   threadId   String?           @map("thread_id")
-  thread     SnapshotComment?  @relation("snapshot_comment_thread", fields: [threadId], references: [id], onDelete: Cascade)
-  replies    SnapshotComment[] @relation("snapshot_comment_thread")
+  thread     SnippetComment?  @relation("snippet_comment_thread", fields: [threadId], references: [id], onDelete: Cascade)
+  replies    SnippetComment[] @relation("snippet_comment_thread")
   /// The commit's hash, or `#<index>` for a pasted commit without one.
   commitHash String?           @map("commit_hash")
   filePath   String?           @map("file_path")
   lineNumber Int?              @map("line_number")
   side       ReviewCommentSide @default(AFTER)
   authorId   String            @map("author_id")
-  author     User              @relation("snapshot_comment_author", fields: [authorId], references: [id], onDelete: Cascade)
+  author     User              @relation("snippet_comment_author", fields: [authorId], references: [id], onDelete: Cascade)
   message    String
   done       Boolean           @default(false)
   doneById   String?           @map("done_by_id")
-  doneBy     User?             @relation("snapshot_comment_done_by", fields: [doneById], references: [id], onDelete: SetNull)
+  doneBy     User?             @relation("snippet_comment_done_by", fields: [doneById], references: [id], onDelete: SetNull)
   doneAt     DateTime?         @map("done_at")
   createdAt  DateTime          @default(now()) @map("created_at")
   updatedAt  DateTime          @updatedAt @map("updated_at")
 
-  @@index([snapshotId, createdAt])
-  @@map("snapshot_comments")
+  @@index([snippetId, createdAt])
+  @@map("snippet_comments")
 }

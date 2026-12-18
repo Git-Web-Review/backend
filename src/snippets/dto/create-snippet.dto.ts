@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from "@nestjs/swagger";
 import { IsOptional, IsString, IsUrl, MaxLength } from "class-validator";
 
 /** Exactly one of `gitwebUrl` and `content`. */
-export class CreateSnapshotDto {
+export class CreateSnippetDto {
   @ApiPropertyOptional({
     description:
       "A git-web link: its commit, or the 30 most recent commits of its branch, are read and saved.",
@@ -26,10 +26,25 @@ export class CreateSnapshotDto {
   content?: string;
 
   @ApiPropertyOptional({
-    description: "Title of pasted content. A link takes its commit's title.",
+    description:
+      "Title of pasted content, read from its commits. A link takes its commit's title.",
   })
   @IsOptional()
   @IsString()
   @MaxLength(300)
   title?: string;
+
+  @ApiPropertyOptional({
+    description: "Name given by the author, shown instead of the title.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  name?: string;
+
+  @ApiPropertyOptional({ description: "Free text shown above the diff." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20_000)
+  description?: string;
 }

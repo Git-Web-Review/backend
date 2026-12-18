@@ -7,14 +7,14 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewClosingService } from "../reviews/review-closing.service";
 import { SettingsService } from "../settings/settings.service";
-import { SnapshotsService } from "../snapshots/snapshots.service";
+import { SnippetsService } from "../snippets/snippets.service";
 
 const TICK_INTERVAL_MS = 60_000;
 
-type CronTaskName = "notificationPurge" | "reviewAutoClose" | "snapshotPurge";
+type CronTaskName = "notificationPurge" | "reviewAutoClose" | "snippetPurge";
 
-/** Snapshots expire to the day: an hourly sweep is precise enough. */
-const SNAPSHOT_PURGE_INTERVAL_MINUTES = 60;
+/** Snippets expire to the day: an hourly sweep is precise enough. */
+const SNIPPET_PURGE_INTERVAL_MINUTES = 60;
 
 @Injectable()
 export class CronService implements OnModuleInit, OnModuleDestroy {
@@ -27,7 +27,7 @@ export class CronService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
     private readonly reviewClosing: ReviewClosingService,
-    private readonly snapshots: SnapshotsService,
+    private readonly snippets: SnippetsService,
   ) {}
 
   onModuleInit(): void {
@@ -74,9 +74,9 @@ export class CronService implements OnModuleInit, OnModuleDestroy {
         );
       }
 
-      if (this.isDue("snapshotPurge", SNAPSHOT_PURGE_INTERVAL_MINUTES)) {
-        await this.runTask("snapshotPurge", () =>
-          this.snapshots.purgeExpired(),
+      if (this.isDue("snippetPurge", SNIPPET_PURGE_INTERVAL_MINUTES)) {
+        await this.runTask("snippetPurge", () =>
+          this.snippets.purgeExpired(),
         );
       }
     } catch (error) {

@@ -15,7 +15,7 @@ import { ThrottlingModule } from "./common/throttling/throttling.module";
 import { RedisModule } from "./redis/redis.module";
 import { ReviewFieldsModule } from "./review-fields/review-fields.module";
 import { ReviewsModule } from "./reviews/reviews.module";
-import { SnapshotsModule } from "./snapshots/snapshots.module";
+import { SnippetsModule } from "./snippets/snippets.module";
 import { SettingsModule } from "./settings/settings.module";
 import { UsersModule } from "./users/users.module";
 
@@ -71,7 +71,7 @@ import { UsersModule } from "./users/users.module";
     ProjectDefaultReviewersModule,
     ProjectOwnersModule,
     ReviewsModule,
-    SnapshotsModule,
+    SnippetsModule,
     SettingsModule,
     CronModule,
     NotificationsModule,

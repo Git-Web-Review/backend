@@ -6,9 +6,9 @@ import { ErrorCode } from "../common/error-code.enum";
 import { PrismaService } from "../prisma/prisma.service";
 import { toUserSummary, userSummarySelect } from "../reviews/review-queries";
 import {
-  CreateSnapshotCommentDto,
-  SnapshotCommentResponseDto,
-} from "./dto/snapshot-comment.dto";
+  CreateSnippetCommentDto,
+  SnippetCommentResponseDto,
+} from "./dto/snippet-comment.dto";
 
 const commentInclude = {
   author: { select: userSummarySelect },
@@ -39,7 +39,7 @@ type CommentRow = {
 };
 
 /** A message carries its thread's location and resolved state. */
-const toResponse = (row: CommentRow): SnapshotCommentResponseDto => {
+const toResponse = (row: CommentRow): SnippetCommentResponseDto => {
   const root = row.thread ?? row;
   return {
     id: row.id,
@@ -67,15 +67,15 @@ const notFound = () =>
 const forbidden = (message: string) =>
   new AppException(ErrorCode.ROLE_FORBIDDEN, HttpStatus.FORBIDDEN, message);
 
-/** Threads on the lines and files of a snapshot, open to every signed-in user. */
+/** Threads on the lines and files of a snippet, open to every signed-in user. */
 @Injectable()
-export class SnapshotCommentsService {
+export class SnippetCommentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(snapshotId: string): Promise<SnapshotCommentResponseDto[]> {
-    await this.snapshotOrThrow(snapshotId);
-    const rows = await this.prisma.snapshotComment.findMany({
-      where: { snapshotId },
+  async list(snippetId: string): Promise<SnippetCommentResponseDto[]> {
+    await this.snippetOrThrow(snippetId);
+    const rows = await this.prisma.snippetComment.findMany({
+      where: { snippetId },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       include: commentInclude,
     });
@@ -84,13 +84,13 @@ export class SnapshotCommentsService {
 
   async create(
     user: User,
-    snapshotId: string,
-    dto: CreateSnapshotCommentDto,
-  ): Promise<SnapshotCommentResponseDto> {
-    await this.snapshotOrThrow(snapshotId);
-    const row = await this.prisma.snapshotComment.create({
+    snippetId: string,
+    dto: CreateSnippetCommentDto,
+  ): Promise<SnippetCommentResponseDto> {
+    await this.snippetOrThrow(snippetId);
+    const row = await this.prisma.snippetComment.create({
       data: {
-        snapshotId,
+        snippetId,
         authorId: user.id,
         commitHash: dto.commitHash ?? null,
         filePath: dto.filePath,
@@ -105,14 +105,14 @@ export class SnapshotCommentsService {
 
   async reply(
     user: User,
-    snapshotId: string,
+    snippetId: string,
     threadId: string,
     message: string,
-  ): Promise<SnapshotCommentResponseDto> {
-    const root = await this.commentOrThrow(snapshotId, threadId);
-    const row = await this.prisma.snapshotComment.create({
+  ): Promise<SnippetCommentResponseDto> {
+    const root = await this.commentOrThrow(snippetId, threadId);
+    const row = await this.prisma.snippetComment.create({
       data: {
-        snapshotId,
+        snippetId,
         threadId: root.threadId ?? root.id,
         authorId: user.id,
         message: message.trim(),
@@ -124,15 +124,15 @@ export class SnapshotCommentsService {
 
   async updateMessage(
     user: User,
-    snapshotId: string,
+    snippetId: string,
     commentId: string,
     message: string,
-  ): Promise<SnapshotCommentResponseDto> {
-    const comment = await this.commentOrThrow(snapshotId, commentId);
+  ): Promise<SnippetCommentResponseDto> {
+    const comment = await this.commentOrThrow(snippetId, commentId);
     if (comment.authorId !== user.id) {
       throw forbidden("Only its author can edit a comment");
     }
-    const row = await this.prisma.snapshotComment.update({
+    const row = await this.prisma.snippetComment.update({
       where: { id: commentId },
       data: { message: message.trim() },
       include: commentInclude,
@@ -143,29 +143,29 @@ export class SnapshotCommentsService {
   /** Deleting the first message of a thread deletes the thread. */
   async delete(
     user: User,
-    snapshotId: string,
+    snippetId: string,
     commentId: string,
   ): Promise<DeletionResponseDto> {
-    const comment = await this.commentOrThrow(snapshotId, commentId);
+    const comment = await this.commentOrThrow(snippetId, commentId);
     if (comment.authorId !== user.id && user.role !== UserRole.ADMIN) {
       throw forbidden("Only its author can delete a comment");
     }
-    await this.prisma.snapshotComment.delete({ where: { id: commentId } });
+    await this.prisma.snippetComment.delete({ where: { id: commentId } });
     return { id: commentId, deleted: true };
   }
 
-  /** Anyone who reads the snapshot resolves or reopens a thread. */
+  /** Anyone who reads the snippet resolves or reopens a thread. */
   async setDone(
     user: User,
-    snapshotId: string,
+    snippetId: string,
     threadId: string,
     done: boolean,
-  ): Promise<SnapshotCommentResponseDto> {
-    const root = await this.commentOrThrow(snapshotId, threadId);
+  ): Promise<SnippetCommentResponseDto> {
+    const root = await this.commentOrThrow(snippetId, threadId);
     if (root.threadId) {
       throw notFound();
     }
-    const row = await this.prisma.snapshotComment.update({
+    const row = await this.prisma.snippetComment.update({
       where: { id: threadId },
       data: done
         ? { done, doneById: user.id, doneAt: new Date() }
@@ -175,26 +175,26 @@ export class SnapshotCommentsService {
     return toResponse(row);
   }
 
-  private async snapshotOrThrow(snapshotId: string) {
-    const snapshot = await this.prisma.snapshot.findUnique({
-      where: { id: snapshotId },
+  private async snippetOrThrow(snippetId: string) {
+    const snippet = await this.prisma.snippet.findUnique({
+      where: { id: snippetId },
       select: { ownerId: true },
     });
-    if (!snapshot) {
+    if (!snippet) {
       throw new AppException(
-        ErrorCode.SNAPSHOT_NOT_FOUND,
+        ErrorCode.SNIPPET_NOT_FOUND,
         HttpStatus.NOT_FOUND,
-        "Snapshot not found",
+        "Snippet not found",
       );
     }
-    return snapshot;
+    return snippet;
   }
 
-  private async commentOrThrow(snapshotId: string, commentId: string) {
-    const comment = await this.prisma.snapshotComment.findUnique({
+  private async commentOrThrow(snippetId: string, commentId: string) {
+    const comment = await this.prisma.snippetComment.findUnique({
       where: { id: commentId },
     });
-    if (!comment || comment.snapshotId !== snapshotId) {
+    if (!comment || comment.snippetId !== snippetId) {
       throw notFound();
     }
     return comment;
