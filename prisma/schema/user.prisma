@@ -21,6 +21,8 @@ model User {
     defaultReviewFor ProjectDefaultReviewer[]
     ownedProjects    ProjectOwner[]
     snapshots        Snapshot[]
+    snapshotComments SnapshotComment[] @relation("snapshot_comment_author")
+    snapshotDone     SnapshotComment[] @relation("snapshot_comment_done_by")
 
     @@map("users")
 }
