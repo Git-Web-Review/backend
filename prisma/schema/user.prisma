@@ -20,6 +20,7 @@ model User {
     commentsDone     ReviewComment[]        @relation("comment_done_by")
     defaultReviewFor ProjectDefaultReviewer[]
     ownedProjects    ProjectOwner[]
+    snapshots        Snapshot[]
 
     @@map("users")
 }

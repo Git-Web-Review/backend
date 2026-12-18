@@ -41,6 +41,6 @@ import { SyncPlannerService } from "./sync/sync-planner.service";
     SyncPlannerService,
     SyncBranchResolverService,
   ],
-  exports: [ReviewClosingService],
+  exports: [ReviewClosingService, GitwebMetadataService],
 })
 export class ReviewsModule {}

@@ -8,6 +8,7 @@ export const ApiTag = {
   Health: "health",
   Users: "users",
   Reviews: "reviews",
+  Snapshots: "snapshots",
   ReviewFields: "review-fields",
   ProjectDefaultReviewers: "project-default-reviewers",
   ProjectOwners: "project-owners",
@@ -33,6 +34,8 @@ export const API_TAG_DESCRIPTIONS: Record<ApiTagName, string> = {
     "The caller's own profile, settings and avatar, plus read-only access to other users' avatars.",
   [ApiTag.Reviews]:
     "The core resource: reviews created from a git-web link, their commits, diffs, comments and acknowledgements.",
+  [ApiTag.Snapshots]:
+    "Commits, patches and git-web links saved to be read and shared without a review. Deleted after a week without visits.",
   [ApiTag.ReviewFields]:
     "Admin-defined custom fields (ticket link, release, ...) that every review can carry.",
   [ApiTag.ProjectDefaultReviewers]:

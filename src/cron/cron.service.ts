@@ -7,10 +7,14 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewClosingService } from "../reviews/review-closing.service";
 import { SettingsService } from "../settings/settings.service";
+import { SnapshotsService } from "../snapshots/snapshots.service";
 
 const TICK_INTERVAL_MS = 60_000;
 
-type CronTaskName = "notificationPurge" | "reviewAutoClose";
+type CronTaskName = "notificationPurge" | "reviewAutoClose" | "snapshotPurge";
+
+/** Snapshots expire to the day: an hourly sweep is precise enough. */
+const SNAPSHOT_PURGE_INTERVAL_MINUTES = 60;
 
 @Injectable()
 export class CronService implements OnModuleInit, OnModuleDestroy {
@@ -23,6 +27,7 @@ export class CronService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
     private readonly reviewClosing: ReviewClosingService,
+    private readonly snapshots: SnapshotsService,
   ) {}
 
   onModuleInit(): void {
@@ -66,6 +71,12 @@ export class CronService implements OnModuleInit, OnModuleDestroy {
       ) {
         await this.runTask("reviewAutoClose", () =>
           this.reviewClosing.closeAckedReviewsMergedOnMaster(),
+        );
+      }
+
+      if (this.isDue("snapshotPurge", SNAPSHOT_PURGE_INTERVAL_MINUTES)) {
+        await this.runTask("snapshotPurge", () =>
+          this.snapshots.purgeExpired(),
         );
       }
     } catch (error) {

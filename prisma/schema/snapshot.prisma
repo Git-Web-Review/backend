@@ -1,0 +1,19 @@
+/// A commit, a patch or a git-web link saved to be read and shared without a
+/// review. Deleted once nobody opened it for a week.
+model Snapshot {
+  id             String   @id @default(uuid())
+  ownerId        String   @map("owner_id")
+  owner          User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title          String
+  gitwebUrl      String?  @map("gitweb_url")
+  sourceProject  String?  @map("source_project")
+  sourceBranch   String?  @map("source_branch")
+  /// `git log -p` style text: the commits, each with its message and diff.
+  content        String
+  createdAt      DateTime @default(now()) @map("created_at")
+  lastAccessedAt DateTime @default(now()) @map("last_accessed_at")
+
+  @@index([ownerId, createdAt])
+  @@index([lastAccessedAt])
+  @@map("snapshots")
+}

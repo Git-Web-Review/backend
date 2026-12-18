@@ -18,13 +18,10 @@ import {
   remoteDefaultBranch,
   fetchGitCommitMetadata,
   patchIdFromGitDiff,
+  type GitCommitMetadata,
   selectCommitOptions,
 } from "../git/git-remote";
 import { runGit } from "../git/git-runner";
-import type {
-  ReviewSnapshotCommitDto,
-  ReviewSnapshotResponseDto,
-} from "../dto/review-snapshot-response.dto";
 import { truncate } from "../review-text";
 import {
   commitCreateFromGitMetadata,
@@ -40,8 +37,8 @@ import {
 
 const allowedGitHosts = parseAllowedGitHosts(process.env.GIT_ALLOWED_HOSTS);
 
-/** Commits of a branch link a snapshot shows, the most recent ones. */
-const snapshotMaxCommits = 30;
+/** Commits of a branch link `linkCommits` reads, the most recent ones. */
+const linkMaxCommits = 30;
 
 /** Reads what a git-web link points at: its repository, branch and commits. */
 @Injectable()
@@ -263,38 +260,42 @@ export class GitwebMetadataService {
 
   /**
    * What a link points at, to read it without creating a review: the commit
-   * of a commit link, or the commits of a branch link, with their patches.
+   * of a commit link, or the most recent commits of a branch link, oldest
+   * first, with their patches.
    */
-  async snapshot(gitwebUrl: string): Promise<ReviewSnapshotResponseDto> {
+  async linkCommits(gitwebUrl: string): Promise<{
+    metadata: GitwebMetadata;
+    commits: GitCommitMetadata[];
+  }> {
     const metadata = await this.fetchGitwebMetadata(gitwebUrl);
+    if (metadata.fetchError || !metadata.remoteUrl) {
+      throw new AppException(
+        ErrorCode.INVALID_GITWEB_URL,
+        HttpStatus.BAD_REQUEST,
+        metadata.fetchError ?? "Missing git remote URL in git-web URL",
+      );
+    }
+
     const hashes =
       metadata.linkKind === "SUMMARY"
         ? metadata.commitOptions
-            .slice(0, snapshotMaxCommits)
+            .slice(0, linkMaxCommits)
             .map((option) => option.hash)
             .reverse()
         : [metadata.sourceCommit].filter((hash) => hash !== null);
-    const commits: ReviewSnapshotCommitDto[] = [];
-    let fetchError = metadata.fetchError;
-    if (metadata.remoteUrl && !fetchError) {
-      try {
-        for (const hash of hashes) {
-          const { message, authorName, authorEmail, gitDiff } =
-            await fetchGitCommitMetadata(metadata.remoteUrl, hash);
-          commits.push({ hash, message, authorName, authorEmail, gitDiff });
-        }
-      } catch (error) {
-        fetchError = this.userFacingFetchError(error, gitwebUrl);
+    const commits: GitCommitMetadata[] = [];
+    try {
+      for (const hash of hashes) {
+        commits.push(await fetchGitCommitMetadata(metadata.remoteUrl, hash));
       }
+    } catch (error) {
+      throw new AppException(
+        ErrorCode.INVALID_GITWEB_URL,
+        HttpStatus.BAD_REQUEST,
+        this.userFacingFetchError(error, gitwebUrl),
+      );
     }
-
-    return {
-      gitwebUrl,
-      sourceProject: metadata.sourceProject,
-      sourceBranch: metadata.sourceBranch,
-      fetchError,
-      commits,
-    };
+    return { metadata, commits };
   }
 
   async commitCreatesFromMetadata(
