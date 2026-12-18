@@ -21,6 +21,10 @@ import {
   selectCommitOptions,
 } from "../git/git-remote";
 import { runGit } from "../git/git-runner";
+import type {
+  ReviewSnapshotCommitDto,
+  ReviewSnapshotResponseDto,
+} from "../dto/review-snapshot-response.dto";
 import { truncate } from "../review-text";
 import {
   commitCreateFromGitMetadata,
@@ -35,6 +39,9 @@ import {
 } from "./gitweb-origin";
 
 const allowedGitHosts = parseAllowedGitHosts(process.env.GIT_ALLOWED_HOSTS);
+
+/** Commits of a branch link a snapshot shows, the most recent ones. */
+const snapshotMaxCommits = 30;
 
 /** Reads what a git-web link points at: its repository, branch and commits. */
 @Injectable()
@@ -251,6 +258,42 @@ export class GitwebMetadataService {
       snapshot: null,
       fetchedAt: null,
       fetchError: null,
+    };
+  }
+
+  /**
+   * What a link points at, to read it without creating a review: the commit
+   * of a commit link, or the commits of a branch link, with their patches.
+   */
+  async snapshot(gitwebUrl: string): Promise<ReviewSnapshotResponseDto> {
+    const metadata = await this.fetchGitwebMetadata(gitwebUrl);
+    const hashes =
+      metadata.linkKind === "SUMMARY"
+        ? metadata.commitOptions
+            .slice(0, snapshotMaxCommits)
+            .map((option) => option.hash)
+            .reverse()
+        : [metadata.sourceCommit].filter((hash) => hash !== null);
+    const commits: ReviewSnapshotCommitDto[] = [];
+    let fetchError = metadata.fetchError;
+    if (metadata.remoteUrl && !fetchError) {
+      try {
+        for (const hash of hashes) {
+          const { message, authorName, authorEmail, gitDiff } =
+            await fetchGitCommitMetadata(metadata.remoteUrl, hash);
+          commits.push({ hash, message, authorName, authorEmail, gitDiff });
+        }
+      } catch (error) {
+        fetchError = this.userFacingFetchError(error, gitwebUrl);
+      }
+    }
+
+    return {
+      gitwebUrl,
+      sourceProject: metadata.sourceProject,
+      sourceBranch: metadata.sourceBranch,
+      fetchError,
+      commits,
     };
   }
 

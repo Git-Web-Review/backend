@@ -35,6 +35,7 @@ import {
 } from "./dto/review-dashboard-response.dto";
 import { ReviewDiffResponseDto } from "./dto/review-diff-file-response.dto";
 import { ReviewPreviewResponseDto } from "./dto/review-preview-response.dto";
+import { ReviewSnapshotResponseDto } from "./dto/review-snapshot-response.dto";
 import { ReviewResponseDto } from "./dto/review-response.dto";
 import { ReviewSyncPreviewResponseDto } from "./dto/review-sync-preview-response.dto";
 import {
@@ -47,6 +48,7 @@ import { UpdateReviewCommentMessageDto } from "./dto/update-review-comment-messa
 import { UpdateReviewCommentDto } from "./dto/update-review-comment.dto";
 import { UpdateReviewDto } from "./dto/update-review.dto";
 import { ReviewClosingService } from "./review-closing.service";
+import { GitwebMetadataService } from "./gitweb/gitweb-metadata.service";
 import { ReviewCommentsService } from "./review-comments.service";
 import { ReviewFieldValuesService } from "./review-field-values.service";
 import { ReviewProgressService } from "./review-progress.service";
@@ -69,6 +71,7 @@ export class ReviewsController {
     private readonly closingService: ReviewClosingService,
     private readonly syncService: ReviewSyncService,
     private readonly fieldValuesService: ReviewFieldValuesService,
+    private readonly gitwebMetadata: GitwebMetadataService,
   ) {}
 
   @Get("dashboard")
@@ -124,6 +127,20 @@ export class ReviewsController {
     @Body() dto: PreviewReviewDto,
   ): Promise<ReviewPreviewResponseDto> {
     return this.reviewsService.preview(user, dto);
+  }
+
+  @Post("snapshot")
+  @ThrottleGit()
+  @ApiEndpoint({
+    summary: "Read the commits of a git-web link without creating a review",
+    description:
+      "The commit of a commit link, or the commits of a branch link (the 30 most recent), with their full patches. Nothing is stored.",
+    response: "Commits of the link",
+    type: ReviewSnapshotResponseDto,
+    validation: true,
+  })
+  snapshot(@Body() dto: PreviewReviewDto): Promise<ReviewSnapshotResponseDto> {
+    return this.gitwebMetadata.snapshot(dto.gitwebUrl);
   }
 
   @Post()
