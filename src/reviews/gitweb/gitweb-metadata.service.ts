@@ -37,9 +37,6 @@ import {
 
 const allowedGitHosts = parseAllowedGitHosts(process.env.GIT_ALLOWED_HOSTS);
 
-/** A branch link gives a snippet its last commit only. */
-const linkMaxCommits = 1;
-
 /** Reads what a git-web link points at: its repository, branch and commits. */
 @Injectable()
 export class GitwebMetadataService {
@@ -260,42 +257,50 @@ export class GitwebMetadataService {
 
   /**
    * What a link points at, to read it without creating a review: the commit
-   * of a commit link, or the most recent commits of a branch link, oldest
-   * first, with their patches.
+   * of a commit link, or the last commit of a branch link, with its patch.
    */
   async linkCommits(gitwebUrl: string): Promise<{
     metadata: GitwebMetadata;
     commits: GitCommitMetadata[];
   }> {
-    const metadata = await this.fetchGitwebMetadata(gitwebUrl);
-    if (metadata.fetchError || !metadata.remoteUrl) {
-      throw new AppException(
+    // Only the commit is fetched: a branch's history and upstreams, which a
+    // review needs to pick its commits, are skipped.
+    const [metadata, originProject] = await Promise.all([
+      this.metadataFromUrl(gitwebUrl),
+      this.originProject(gitwebUrl),
+    ]);
+    const remoteUrl = metadata.remoteUrl;
+    const fail = (message: string) =>
+      new AppException(
         ErrorCode.INVALID_GITWEB_URL,
         HttpStatus.BAD_REQUEST,
-        metadata.fetchError ?? "Missing git remote URL in git-web URL",
+        message,
       );
+    if (!remoteUrl) {
+      throw fail("Missing git remote URL in git-web URL");
     }
 
-    const hashes =
-      metadata.linkKind === "SUMMARY"
-        ? metadata.commitOptions
-            .slice(0, linkMaxCommits)
-            .map((option) => option.hash)
-            .reverse()
-        : [metadata.sourceCommit].filter((hash) => hash !== null);
-    const commits: GitCommitMetadata[] = [];
     try {
-      for (const hash of hashes) {
-        commits.push(await fetchGitCommitMetadata(metadata.remoteUrl, hash));
-      }
+      const sourceBranch =
+        metadata.sourceBranchFromUrl || metadata.sourceCommit
+          ? metadata.sourceBranch
+          : await remoteDefaultBranch(remoteUrl);
+      const hash =
+        metadata.sourceCommit ??
+        (await this.resolveBranchTip(remoteUrl, sourceBranch ?? "master"));
+      const commit = await fetchGitCommitMetadata(remoteUrl, hash);
+      return {
+        metadata: {
+          ...metadata,
+          sourceProject: originProject ?? metadata.sourceProject,
+          sourceBranch,
+          sourceCommit: commit.hash,
+        },
+        commits: [commit],
+      };
     } catch (error) {
-      throw new AppException(
-        ErrorCode.INVALID_GITWEB_URL,
-        HttpStatus.BAD_REQUEST,
-        this.userFacingFetchError(error, gitwebUrl),
-      );
+      throw fail(this.userFacingFetchError(error, gitwebUrl));
     }
-    return { metadata, commits };
   }
 
   async commitCreatesFromMetadata(
