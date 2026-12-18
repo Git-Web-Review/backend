@@ -5,6 +5,7 @@ import { DeletionResponseDto } from "../common/dto/deletion-response.dto";
 import { ErrorCode } from "../common/error-code.enum";
 import { PrismaService } from "../prisma/prisma.service";
 import { toUserSummary, userSummarySelect } from "../reviews/review-queries";
+import { SnippetNotificationsService } from "./snippet-notifications.service";
 import {
   CreateSnippetCommentDto,
   SnippetCommentResponseDto,
@@ -70,7 +71,10 @@ const forbidden = (message: string) =>
 /** Threads on the lines and files of a snippet, open to every signed-in user. */
 @Injectable()
 export class SnippetCommentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: SnippetNotificationsService,
+  ) {}
 
   async list(snippetId: string): Promise<SnippetCommentResponseDto[]> {
     await this.snippetOrThrow(snippetId);
@@ -100,6 +104,14 @@ export class SnippetCommentsService {
       },
       include: commentInclude,
     });
+    await this.notifications.notifyComment(
+      { ...row, snippetId },
+      row.id,
+      row.message,
+      null,
+      user.id,
+    );
+    await this.notifications.publishUpdated(snippetId);
     return toResponse(row);
   }
 
@@ -109,16 +121,27 @@ export class SnippetCommentsService {
     threadId: string,
     message: string,
   ): Promise<SnippetCommentResponseDto> {
-    const root = await this.commentOrThrow(snippetId, threadId);
+    const comment = await this.commentOrThrow(snippetId, threadId);
+    const root = comment.threadId
+      ? await this.commentOrThrow(snippetId, comment.threadId)
+      : comment;
     const row = await this.prisma.snippetComment.create({
       data: {
         snippetId,
-        threadId: root.threadId ?? root.id,
+        threadId: root.id,
         authorId: user.id,
         message: message.trim(),
       },
       include: commentInclude,
     });
+    await this.notifications.notifyComment(
+      root,
+      row.id,
+      row.message,
+      null,
+      user.id,
+    );
+    await this.notifications.publishUpdated(snippetId);
     return toResponse(row);
   }
 
@@ -137,6 +160,17 @@ export class SnippetCommentsService {
       data: { message: message.trim() },
       include: commentInclude,
     });
+    const root = comment.threadId
+      ? await this.commentOrThrow(snippetId, comment.threadId)
+      : comment;
+    await this.notifications.notifyComment(
+      root,
+      row.id,
+      row.message,
+      comment.message,
+      user.id,
+    );
+    await this.notifications.publishUpdated(snippetId);
     return toResponse(row);
   }
 
@@ -151,6 +185,7 @@ export class SnippetCommentsService {
       throw forbidden("Only its author can delete a comment");
     }
     await this.prisma.snippetComment.delete({ where: { id: commentId } });
+    await this.notifications.publishUpdated(snippetId);
     return { id: commentId, deleted: true };
   }
 
@@ -172,6 +207,8 @@ export class SnippetCommentsService {
         : { done, doneById: null, doneAt: null },
       include: commentInclude,
     });
+    await this.notifications.notifyResolved(root, done, user.id);
+    await this.notifications.publishUpdated(snippetId);
     return toResponse(row);
   }
 

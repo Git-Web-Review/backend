@@ -56,8 +56,11 @@ export class SnippetsController {
     type: SnippetResponseDto,
     notFound: true,
   })
-  getOne(@UuidParam("id", SNIPPET_ID) id: string): Promise<SnippetResponseDto> {
-    return this.snippets.getOne(id);
+  getOne(
+    @CurrentUser() user: User,
+    @UuidParam("id", SNIPPET_ID) id: string,
+  ): Promise<SnippetResponseDto> {
+    return this.snippets.getOne(user, id);
   }
 
   @Delete(":id")

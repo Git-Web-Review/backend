@@ -11,6 +11,7 @@ import {
   SnippetResponseDto,
   SnippetSummaryResponseDto,
 } from "./dto/snippet-response.dto";
+import { SnippetNotificationsService } from "./snippet-notifications.service";
 import { SNIPPET_TTL_MS, snippetContent } from "./snippet-content";
 
 const summarySelect = {
@@ -66,6 +67,7 @@ export class SnippetsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gitwebMetadata: GitwebMetadataService,
+    private readonly notifications: SnippetNotificationsService,
   ) {}
 
   async create(
@@ -115,7 +117,7 @@ export class SnippetsService {
   }
 
   /** Opening a snippet pushes its deletion back by a week. */
-  async getOne(id: string): Promise<SnippetResponseDto> {
+  async getOne(user: User, id: string): Promise<SnippetResponseDto> {
     const row = await this.prisma.snippet
       .update({
         where: { id },
@@ -128,6 +130,7 @@ export class SnippetsService {
           ? notFound()
           : error;
       });
+    this.notifications.viewed(id, user.id);
     return { ...toSummary(row), content: row.content };
   }
 

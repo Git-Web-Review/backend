@@ -22,7 +22,8 @@ export class SnippetCommentsController {
   @Get()
   @ApiEndpoint({
     summary: "List the comments of a snippet",
-    description: "Every message, oldest first; `commentId` groups them in threads.",
+    description:
+      "Every message, oldest first; `commentId` groups them in threads.",
     response: "Comments returned",
     type: [SnippetCommentResponseDto],
     notFound: true,
@@ -106,7 +107,8 @@ export class SnippetCommentsController {
   @Delete(":commentId")
   @ApiEndpoint({
     summary: "Delete a message",
-    description: "Its author, or an admin. Deleting a thread's first message deletes the thread.",
+    description:
+      "Its author, or an admin. Deleting a thread's first message deletes the thread.",
     response: "Comment deleted",
     type: DeletionResponseDto,
     notFound: true,
